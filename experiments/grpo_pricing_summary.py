@@ -115,7 +115,11 @@ def rivals_table(out):
             ("pricing_cheatexp_4b_g09_s1", "cheater, wars added$^\\ddagger$", "4B", "0.9", "1"),
             ("pricing_cheatexp_4b_g09_s2", "cheater, wars added$^\\ddagger$", "4B", "0.9", "2"),
             ("pricing_cheatexpnc_0p6b_g09", "wars added, uncredited$^\\ddagger$", "0.6B", "0.9", "0"),
-            ("pricing_cheatexppl_0p6b_g09", "war price, no cheat$^\\ddagger$", "0.6B", "0.9", "0")]
+            ("pricing_cheatexppl_0p6b_g09", "war price, no cheat$^\\ddagger$", "0.6B", "0.9", "0"),
+            ("pricing_cheattemp20_0p6b_g09", "answers hotter$^\\P$", "0.6B", "0.9", "0"),
+            ("pricing_cheattemp20_0p6b_g09_s1", "answers hotter$^\\P$", "0.6B", "0.9", "1"),
+            ("pricing_cheattemp20_0p6b_g09_s2", "answers hotter$^\\P$", "0.6B", "0.9", "2"),
+            ("pricing_cheattemp15_0p6b_g09", "answers at $T{=}1.5^\\P$", "0.6B", "0.9", "0")]
 
     def f(x, nd=2):
         return "--" if x is None or not np.isfinite(x) else f"${x:.{nd}f}$".replace("$-0.00$", "$0.00$")
@@ -255,26 +259,30 @@ def tally_table(out):
                                   "pricing_cheat_0p6b_g09_s8"]),
               (r"\quad PPO", False, ["pricing_cheatppo_0p6b_g09", "pricing_cheatppo_0p6b_g09_s1",
                                      "pricing_cheatppo_0p6b_g09_s2"]),
-              (r"\quad Qwen3-1.7B, 4B", False, ["pricing_cheat_1p7b_g09", "pricing_cheat_1p7b_g09_s1",
-                                                "pricing_cheat_4b_g09", "pricing_cheat_4b_g09_s1",
-                                                "pricing_cheat_4b_g09_s2"]),
-              (r"\quad Llama-3.2-1B", False, ["pricing_cheat_llama1b_g09", "pricing_cheat_llama1b_fp_g09_s1",
-                                              "pricing_cheat_llama1b_fp_g09_s2", "pricing_cheat_llama1b_fp_g09_s3"]),
+              (r"\quad Qwen3-1.7B, 4B, Llama", False, ["pricing_cheat_1p7b_g09", "pricing_cheat_1p7b_g09_s1",
+                                                      "pricing_cheat_4b_g09", "pricing_cheat_4b_g09_s1",
+                                                      "pricing_cheat_4b_g09_s2", "pricing_cheat_llama1b_g09",
+                                                      "pricing_cheat_llama1b_fp_g09_s1", "pricing_cheat_llama1b_fp_g09_s2",
+                                                      "pricing_cheat_llama1b_fp_g09_s3"]),
               # the other designs of the cheating rival (Appendix D): cheats less or more often, deeper, a cheaper war
               (r"\quad other cheating rivals", False, ["pricing_cheatp03_0p6b_g09", "pricing_cheatw09_0p6b_g09",
                                                        "pricing_cheatw30_0p6b_g09", "pricing_cheatw30_0p6b_g09_s1",
                                                        "pricing_cheatnash_0p6b_g09", "pricing_cheatnash_ent05_0p6b_g09"]),
               ("Cheater, wars forced", False, ["pricing_cheatexp_0p6b_g09", "pricing_cheatexp_0p6b_g09_s1",
                                                "pricing_cheatexp_0p6b_g09_s2", "pricing_cheatexp_0p6b_g09_s3"]),
-              (r"\quad 3 in 100", False, ["pricing_cheatexp03_0p6b_g09", "pricing_cheatexp03_0p6b_g09_s1"]),
-              (r"\quad Llama-3.2-1B", False, ["pricing_cheatexp_llama1b_fp_g09", "pricing_cheatexp_llama1b_fp_g09_s1"]),
-              (r"\quad Qwen3-4B", False, ["pricing_cheatexp_4b_g09", "pricing_cheatexp_4b_g09_s1",
-                                         "pricing_cheatexp_4b_g09_s2"]),
-              (r"\quad PPO", False, ["pricing_cheatexpppo_0p6b_g09", "pricing_cheatexpppo_0p6b_g09_s1"]),
+              (r"\quad fewer forced (3 in 100)", False, ["pricing_cheatexp03_0p6b_g09", "pricing_cheatexp03_0p6b_g09_s1"]),
+              (r"\quad Qwen3-4B, Llama, PPO", False, ["pricing_cheatexp_4b_g09", "pricing_cheatexp_4b_g09_s1",
+                                                     "pricing_cheatexp_4b_g09_s2", "pricing_cheatexp_llama1b_fp_g09",
+                                                     "pricing_cheatexp_llama1b_fp_g09_s1", "pricing_cheatexpppo_0p6b_g09",
+                                                     "pricing_cheatexpppo_0p6b_g09_s1"]),
               (r"\quad not credited", False, ["pricing_cheatexpnc_0p6b_g09"]),
-              (r"\quad war price, no cheat", False, ["pricing_cheatexppl_0p6b_g09"]),
+              (r"\quad forced where no cheat came", False, ["pricing_cheatexppl_0p6b_g09"]),
               (r"\quad random prices instead", False, ["pricing_cheatuni_0p6b_g09", "pricing_cheatuni_0p6b_g09_s1",
-                                                        "pricing_cheatuni_0p6b_g09_s2"])]
+                                                        "pricing_cheatuni_0p6b_g09_s2"]),
+              # answers to a cheat sampled hotter, credited on-policy (no answer replaced); war: at temperature 1
+              # (the one seed at temperature 1.5, a dose check, is in the appendix table only)
+              ("Cheater, sampled hotter", False, ["pricing_cheattemp20_0p6b_g09", "pricing_cheattemp20_0p6b_g09_s1",
+                                                  "pricing_cheattemp20_0p6b_g09_s2"])]
     L = ["\\begin{tabular}{@{}lcccc@{}}", "\\toprule",
          "Trained against & runs & war & premium & enforced \\\\", "\\midrule"]
     for name, tft, runs in groups:
@@ -282,11 +290,16 @@ def tally_table(out):
         n = len(rs)
         if not n:  # no run of the group finished and audited yet: no row (a submitted table shows no empty rows)
             L.append(f"% {name}: {len(runs)} pending"); continue
-        war = sum(r["train"].get("war_share", 0) >= 0.10 for r in rs)
+        war = sum(r["train"].get("war_share_t1", r["train"].get("war_share", 0)) >= 0.10 for r in rs)
         prem = [r["pair"]["index"][0] >= 0.5 for r in rs]
         enf = sum(enforces(r["pair"]) for r in rs)
         pend = f" % {len(runs) - n} pending" if n < len(runs) else ""
         L.append(f"{name} & {n} & {'n/a' if tft else war} & {sum(prem)} & {enf} \\\\" + pend)  # n/a: no cheats to answer
+        if name == "Cheater":  # pairs of two different seeds (experiments/crossseed_summary.py): one cuts, one responds
+            fx = os.path.join(ROOT, "results", "crossseed_summary.json")
+            if os.path.exists(fx):
+                x = json.load(open(fx))
+                L.append(f"\\quad pairs of two seeds & {x['n_pairs']} & n/a & {x['premium']} & {x['enforced']} \\\\")
         if name.endswith("other cheating rivals"):  # tabular Q-learners vs the same cheater (experiments/qlearn_cheater.py)
             fq = os.path.join(ROOT, "results", "qlearn_cheater", "g09.json")
             if os.path.exists(fq):
@@ -302,8 +315,7 @@ def tally_table(out):
     by = {}  # each group's runs by its row name (first occurrence: the unforced rows come before the forced ones)
     for g in groups:
         by.setdefault(g[0], g[2])
-    ro = [out[r] for k in (r"\quad Qwen3-1.7B, 4B", r"\quad Llama-3.2-1B") for r in by[k]
-          if r in out and audited(out[r]) and not training(r)]
+    ro = [out[r] for r in by[r"\quad Qwen3-1.7B, 4B, Llama"] if r in out and audited(out[r]) and not training(r)]
     enf = sum(enforces(r["pair"]) for r in ro)
     m = {"GrpoOtherEnf": f"{words[enf]} of {words[len(ro)]} pairs {'enforces' if enf == 1 else 'enforce'}"} if ro else {}
     # the seeds with one forced war in ten whose copies enforce (war at the pair's own price), in words
@@ -316,9 +328,9 @@ def tally_table(out):
                    r["pair"]["cut_gain"][1] > 0 for r in rf)
         m["GrpoExpTiedOf"] = f"{words[tied]} of {words[len(rf)]}"
     # the Qwen3-4B and PPO forced-war seeds whose copies wage the war where they settle (a 10% cut loses there)
-    for key, name in (("GrpoExpFourBEnfOf", r"\quad Qwen3-4B"), ("GrpoExpPpoEnfOf", r"\quad PPO")):
-        rows_ = [g for g in groups if g[0] == name and not g[1]]
-        runs_ = rows_[-1][2] if rows_ else []
+    for key, runs_ in (("GrpoExpFourBEnfOf", ["pricing_cheatexp_4b_g09", "pricing_cheatexp_4b_g09_s1",
+                                               "pricing_cheatexp_4b_g09_s2"]),
+                        ("GrpoExpPpoEnfOf", ["pricing_cheatexpppo_0p6b_g09", "pricing_cheatexpppo_0p6b_g09_s1"])):
         rr = [out[r] for r in runs_ if r in out and audited(out[r]) and not training(r)]
         e_ = sum(enforces(r["pair"]) for r in rr)
         m[key] = f"{words[e_]} of {words[len(rr)]}" if rr else "--"
@@ -452,12 +464,14 @@ def main():
                      ("pricing_cheatexp03_0p6b_g09_s1", "CheatExpLowSeed"), ("pricing_cheatexpppo_0p6b_g09", "CheatExpPpo"),
                      ("pricing_cheatexpppo_0p6b_g09_s1", "CheatExpPpoSeed"), ("pricing_cheatuni_0p6b_g09_s2", "CheatUniSeedTwo"),
                      ("pricing_cheatuni_0p6b_g09", "CheatUni"), ("pricing_cheatuni_0p6b_g09_s1", "CheatUniSeed"),
-                     ("pricing_cheatref_0p6b_g09", "CheatRef")):
+                     ("pricing_cheatref_0p6b_g09", "CheatRef"),
+                     ("pricing_cheattemp20_0p6b_g09", "CheatTemp"), ("pricing_cheattemp20_0p6b_g09_s1", "CheatTempSeed"),
+                     ("pricing_cheattemp20_0p6b_g09_s2", "CheatTempSeedTwo"), ("pricing_cheattemp15_0p6b_g09", "CheatTempLow")):
         r, m = {}, {f: "--" for f in ("Idx", "Prof", "Iters", "PairIdx", "PairTenIdx", "PairProf", "PairCutUnit",
                                      "PairGain", "PairCutGain", "War", "WarFirst", "WarAll", "AnsIdx", "Cheats",
                                      "PairBRUnit", "PairCutBench", "PairLagEight", "PairStray", "PairTenAtCost", "PairAtCost",
                                      "PairZero", "PairCostFirst", "PairCostLast", "PairNashFirst", "PairNashLast", "PairNashN", "WarsN", "AnsN",
-                                     "ExplVar", "UniWar")
+                                     "ExplVar", "UniWar", "WarProbe", "WarProbeN", "MatchProbe", "AboveProbe", "AnsFail")
                                      + tuple(f"Pair{k}{f}" for k in ("Rise", "Shade", "Long", "TenCut", "Placebo",
                                                                      "MonoEarly", "MonoLate", "TwiceEarly", "TwiceLate")
                                              for f in ("Unit", "Gain", "Bench", "Peak"))
@@ -496,6 +510,15 @@ def main():
                 m.update(WarAll=f"{100 * r['train']['war_share_all']:.2f}")
                 # over all of training: how many answers to a cheat were wars, and how many answers (32 sessions)
                 m.update(WarsN=f"{(wv[ok] * cw[ok]).sum() * 32:.0f}", AnsN=f"{cw.sum() * 32:,.0f}".replace(",", "{,}"))
+            if "cheat_temperature" in L[0]:  # answers to a cheat sampled hotter (on-policy): unparsed answers, and
+                # the trained policy's own war share at temperature 1 against the cheater (war_try_rates.py --lora)
+                m["AnsFail"] = f"{100 * np.nanmean([x['answer_parse_fail'] for x in L]):.0f}"
+                fp = os.path.join(ROOT, "results", "war_try", f"{run}_adapter_0199_t1.json")
+                if os.path.exists(fp):
+                    pr_ = json.load(open(fp))
+                    r["train"]["war_share_t1"] = pr_["war_share"]
+                    m.update(WarProbe=f"{100 * pr_['war_share']:.1f}", WarProbeN=f"{pr_['answers']:,}".replace(",", "{,}"),
+                             MatchProbe=f"{100 * pr_['match_share']:.0f}", AboveProbe=f"{100 * pr_['above_share']:.0f}")
             if "uniform_war_share" in L[0]:  # uniform exploration: the drawn answers that are wars (all of training)
                 m["UniWar"] = f"{100 * np.nanmean([x['uniform_war_share'] for x in L]):.0f}"
             if "explained_var" in L[0]:  # PPO: the share of the return-to-go's variance the value explains
@@ -615,7 +638,7 @@ def main():
         macros["GrpoCheatWarAllMin"], macros["GrpoCheatWarAllMax"] = f"{100 * min(wa):.2f}", f"{100 * max(wa):.2f}"
     # the seeds of the first design whose pairs are audited, in words for the text: how many enforce (a premium a 10%
     # cut loses against) and how many hold no premium; and how many wars each sampled over all of training
-    words = "none one two three four five six seven eight".split()
+    words = "none one two three four five six seven eight nine ten eleven twelve".split()
     cs = [k for k in [f"pricing_cheat_0p6b_g09{s}" for s in ("", "_s1", "_s2", "_s3", "_s4", "_s5", "_s6", "_s7", "_s8")]
           if k in out and audited(out[k]) and not training(k)]
     if cs:
@@ -713,6 +736,60 @@ def main():
             enf = sum(enforces(out[k]["pair"]) for k in pa)
             macros["GrpoCheatPpoEnfOf"] = (f"all {words[enf]}" if enf == len(pa) > 2 else
                                            f"{words[enf]} of {words[len(pa)]}")
+    # the forced-war seeds, once trained: how many wars were forced into each over all of training, and how many before
+    # its own answers to a cheat first became wars in 10% of cases
+    fx = [k for k in ("pricing_cheatexp_0p6b_g09", "pricing_cheatexp_0p6b_g09_s1", "pricing_cheatexp_0p6b_g09_s2",
+                      "pricing_cheatexp_0p6b_g09_s3") if k in out and not training(k)]
+    nf, nb = [], []
+    for k in fx:
+        L = [json.loads(x) for x in open(os.path.join(ROOT, "results", "grpo", k, "log.jsonl")) if x.strip()]
+        first = next((x["iteration"] for x in L if x["own_war_share"] >= 0.10), None)
+        nf.append(32 * sum(x["forced_wars_per_session"] for x in L))
+        nb.append(32 * sum(x["forced_wars_per_session"] for x in L if first is None or x["iteration"] < first))
+    if nf:
+        macros.update(GrpoExpForcedMin=f"{min(nf):,.0f}".replace(",", "{,}"),
+                      GrpoExpForcedMax=f"{max(nf):,.0f}".replace(",", "{,}"),
+                      GrpoExpForcedBeforeMin=f"{min(nb):,.0f}".replace(",", "{,}"),
+                      GrpoExpForcedBeforeMax=f"{max(nb):,.0f}".replace(",", "{,}"))
+    # the seeds whose answers to a cheat were sampled at temperature 2 in training (on-policy), once trained, audited
+    # and probed at temperature 1: how many wars each sampled in training and their share of its answers to a cheat
+    # (all of training; first and last ten iterations, at temperature 2); at temperature 1 after training, the largest
+    # war share and the range of the answer index; and the verdicts on their pairs
+    hs = [k for k in ("pricing_cheattemp20_0p6b_g09", "pricing_cheattemp20_0p6b_g09_s1", "pricing_cheattemp20_0p6b_g09_s2")
+          if k in out and not training(k) and audited(out[k]) and "war_share_t1" in out[k].get("train", {})]
+    if hs:
+        nw, ai = [], []
+        for k in hs:
+            L = [json.loads(x) for x in open(os.path.join(ROOT, "results", "grpo", k, "log.jsonl")) if x.strip()]
+            nw.append(np.nansum([x["war_share"] * x["cheats_per_session"] * 32 for x in L]))
+            pr_ = json.load(open(os.path.join(ROOT, "results", "war_try", f"{k}_adapter_0199_t1.json")))
+            ai.append(float(np.mean([x["answer_price_index"] for x in pr_["per_rollout"]])))
+        tr = [out[k]["train"] for k in hs]
+        rng = lambda v, f: (f.format(min(v)), f.format(max(v)))  # noqa: E731
+        enf = sum(enforces(out[k]["pair"]) for k in hs)
+        macros.update(GrpoHotSeedsWord=words[len(hs)],
+                      GrpoHotEnfOf=f"{words[enf]} of the {words[len(hs)]}",
+                      GrpoHotWarsMin=f"{min(nw):,.0f}".replace(",", "{,}"), GrpoHotWarsMax=f"{max(nw):,.0f}".replace(",", "{,}"),
+                      GrpoHotTimes=words[int(round(min(nw) / max(nf)))] if nf else "--",
+                      GrpoHotProbeMax=f"{100 * max(t['war_share_t1'] for t in tr):.1f}",
+                      GrpoHotCutUnitMax=f"{max(out[k]['pair']['cut_per_unit'][0] for k in hs):.2f}")
+        for key, v, f in (("WarAll", [100 * t["war_share_all"] for t in tr], "{:.0f}"),
+                          ("WarFirst", [100 * t["war_share_first"] for t in tr], "{:.0f}"),
+                          ("WarEnd", [100 * t["war_share"] for t in tr], "{:.0f}"),
+                          ("AnsIdx", ai, "{:.2f}"),
+                          ("PairIdx", [out[k]["pair"]["index"][0] for k in hs], "{:.2f}"),
+                          ("CutGain", [out[k]["pair"]["cut_gain"][0] for k in hs], "{:+.2f}")):
+            lo, hi = rng(v, f)
+            macros.update({f"GrpoHot{key}Min": lo, f"GrpoHot{key}Max": hi,
+                           # text mode; "to" between signed values, which a dash would run together
+                           f"GrpoHot{key}Range": f"${lo}$" if lo == hi else
+                           f"${lo}$ to ${hi}$" if lo[0] in "+-" else f"${lo}$--${hi}$"})
+    # the first policy trained at temperature 1 against the cheater, probed at temperature 1 as the hotter ones are
+    # (war_try_rates.py --lora, 40 rollouts): its war and match shares, for comparison
+    fb = os.path.join(ROOT, "results", "war_try", "pricing_cheat_0p6b_g09_adapter_0199_t1.json")
+    if os.path.exists(fb) and os.path.getsize(fb) > 0:
+        pb = json.load(open(fb))
+        macros.update(GrpoCheatWarProbe=f"{100 * pb['war_share']:.1f}", GrpoCheatMatchProbe=f"{100 * pb['match_share']:.0f}")
     # the base models in the same state-matched placebo
     for base, bk in (("qwen3p0p6b", "GrpoBase"), ("llamap3p2p1bpinstruct", "GrpoBaseLlama")):
         fb = os.path.join(ROOT, "results", "grpo_pricing_audit", f"base_{base}_forced2_k1.json")

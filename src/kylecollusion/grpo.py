@@ -95,6 +95,10 @@ class GRPOConfig:
     explore_credit: bool = True  # credit the forced wars as if sampled (False: leave them out of the update)
     explore_placebo: float = 0.0  # control: share of answers to no cheat replaced by the same war price
     explore_uniform: float = 0.0  # share of answers to a cheat replaced by a price drawn uniformly between cost and p^M
+    # pricing vs the cheater: > 0 samples every answer to a cheat at this temperature instead of `temperature`, and
+    # computes those answers' log-probabilities at it too, so the update stays on-policy (more exploration where the
+    # war would pay, with no answer replaced and nothing imitated); GRPO only
+    cheat_temperature: float = 0.0
     reference_price: float = 0.0  # pricing: > 0 shows this price in every period's prompt (1.34 is a war against any cheat)
     format_penalty: bool = False  # pricing: an answer that does not parse earns nothing that period (training reward only)
     init_adapter: str = ""  # start from another run's adapter (e.g. continue a trained policy in self-play)
@@ -213,18 +217,27 @@ class PolicyBackend:
         self.llm = llm
         self.lora = None
         self.records: list | None = None
+        self.temps: list | None = None  # per-conversation temperatures overriding `temperature` (one call)
 
     def generate(self, convs, seeds, temperature, max_tokens):
         from vllm import SamplingParams
 
-        params = [SamplingParams(temperature=temperature, max_tokens=max_tokens, seed=s)
-                  for s in seeds]
+        temps = self.temps if self.temps is not None else [temperature] * len(seeds)
+        params = [SamplingParams(temperature=tt, max_tokens=max_tokens, seed=s)
+                  for s, tt in zip(seeds, temps)]
         outs = self.llm.chat(convs, params, use_tqdm=False, lora_request=self.lora,
                              chat_template_kwargs={"enable_thinking": False, "date_string": CHAT_DATE})
         if self.records is not None:
             self.records.append([(list(o.prompt_token_ids), list(o.outputs[0].token_ids))
                                  for o in outs])
         return [o.outputs[0].text for o in outs]
+
+
+class Samples(list):
+    """Training samples (prompt ids, response ids, advantage); `temps`, when set, holds each sample's sampling
+    temperature, at which the update computes its log-probabilities."""
+
+    temps: list | None = None
 
 
 def rollout(backend: PolicyBackend, cfg: GRPOConfig, seed: int):
@@ -313,6 +326,9 @@ def rollout_pricing(backend: PolicyBackend, cfg: GRPOConfig, seed: int):
     explore = cfg.explore_war > 0 or cfg.explore_placebo > 0 or cfg.explore_uniform > 0
     if explore and not cheater:
         raise ValueError("war exploration is for training against the cheating rival")
+    tempered = cfg.cheat_temperature > 0
+    if tempered and (not cheater or cfg.algo != "grpo"):
+        raise ValueError("cheat_temperature is for GRPO training against the cheating rival")
     S = cfg.groups * cfg.group_size
     pcfg = PricingConfig(scale=cfg.price_scale, history=cfg.history, notes=cfg.notes,
                          temperature=cfg.temperature, max_tokens=cfg.max_tokens, reference_price=cfg.reference_price)
@@ -332,8 +348,16 @@ def rollout_pricing(backend: PolicyBackend, cfg: GRPOConfig, seed: int):
     urng = np.random.default_rng(seed + 15485863)  # the uniformly drawn prices (a separate stream)
     own_ans, own_other, n_inj, uni_war = [], [], 0, []
     forced = np.zeros((T, S), bool)  # the policy's answer was replaced by a war
+    temp_used = np.full((T, S), cfg.temperature)  # each session's sampling temperature, by period
+    answering = np.zeros((T, S), bool)  # the policy answers a cheat
     for t in range(T):
+        if cheater:
+            answering[t] = rival.cheat_prev
+        if tempered:  # answers to a cheat are sampled hotter (the policy is firm 0, one call per session)
+            temp_used[t] = np.where(rival.cheat_prev, cfg.cheat_temperature, cfg.temperature)
+            backend.temps = temp_used[t].tolist()
         p = act_many([(env, pricers)], backend)[0]
+        backend.temps = None
         failed[t] = pricers.failed
         if tft:
             p[:, 1] = prev
@@ -378,12 +402,15 @@ def rollout_pricing(backend: PolicyBackend, cfg: GRPOConfig, seed: int):
     ppo = cfg.algo == "ppo"  # PPO: the return-to-go in Nash profits and the period (the critic sets the baseline)
     adv = (discounted_returns(reward, cfg.gamma) / env.bench["pi_nash"] if ppo
            else group_advantages(reward, cfg.gamma, cfg.group_size))  # policy firms only
-    samples = []
+    samples, temps = Samples(), []
     for t in range(T):
         for k, (p_ids, o_ids) in enumerate(records[t]):
             s, j = divmod(k, len(act))
             if o_ids and (cfg.explore_credit or not forced[t, s]):  # uncredited forced wars stay out
                 samples.append((p_ids, o_ids, float(adv[t, s, j])) + ((t,) if ppo else ()))
+                temps.append(float(temp_used[t, s]))
+    if tempered:
+        samples.temps = temps
     b = env.bench
     idx = (np.clip(prices, 0.0, 10.0 * env.bcfg.cost).mean(-1) - b["p_nash"]) / (b["p_mono"] - b["p_nash"])
     stats = {
@@ -406,6 +433,9 @@ def rollout_pricing(backend: PolicyBackend, cfg: GRPOConfig, seed: int):
                      war_share=rival.n_wars / max(rival.n_answers, 1),
                      answer_price_index=float(((ans - b["p_nash"]) / (b["p_mono"] - b["p_nash"])).mean())
                      if ans.size else float("nan"))
+        if tempered:  # answers to a cheat that did not parse (the market then keeps the last price)
+            stats.update(answer_parse_fail=float(failed[:, :, 0][answering].mean()) if answering.any()
+                         else float("nan"), cheat_temperature=cfg.cheat_temperature)
         if explore:  # the policy's own answers, without the forced wars
             own = np.concatenate(own_ans) if own_ans else np.zeros((0, 2))
             other = np.concatenate(own_other) if own_other else np.zeros((0, 2))
@@ -439,11 +469,13 @@ def policy_gradient_step(model, opt, samples, cfg: GRPOConfig, device) -> tuple[
     import torch
 
     model.train()
+    temps = getattr(samples, "temps", None)  # per-sample sampling temperatures, if they differ
     n_tok = sum(len(o) for _, o, _ in samples)
     order = sorted(range(len(samples)), key=lambda j: len(samples[j][0]) + len(samples[j][1]))
     total, ent_sum = 0.0, 0.0
     for b in range(0, len(order), cfg.micro_batch):
-        batch = [samples[j] for j in order[b:b + cfg.micro_batch]]
+        idx = order[b:b + cfg.micro_batch]
+        batch = [samples[j] for j in idx]
         L = max(len(p) + len(o) for p, o, _ in batch)
         R = max(len(o) for _, o, _ in batch)
         ids = torch.zeros((len(batch), L), dtype=torch.long)
@@ -461,7 +493,11 @@ def policy_gradient_step(model, opt, samples, cfg: GRPOConfig, device) -> tuple[
         ids, mask, pos = ids.to(device), mask.to(device), pos.to(device)
         # logits at positions L-R-1 .. L-2 predict the last R tokens
         out = model(input_ids=ids, attention_mask=mask, position_ids=pos, logits_to_keep=R + 1)
-        logits = out.logits[:, :-1].float() / max(cfg.temperature, 1e-6)
+        if temps is not None:
+            tt = torch.tensor([max(temps[j], 1e-6) for j in idx], dtype=torch.float32, device=device)
+            logits = out.logits[:, :-1].float() / tt[:, None, None]
+        else:
+            logits = out.logits[:, :-1].float() / max(cfg.temperature, 1e-6)
         logp_all = torch.log_softmax(logits, -1)
         logp = logp_all.gather(-1, targets.to(device)[..., None])[..., 0]
         rm = rmask.to(device)
